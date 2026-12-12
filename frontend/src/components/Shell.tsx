@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLiveEvents } from "../lib/hooks";
 import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 import { Avatar, BareSheet, Toast } from "./ui";
 
 /** Figma: Mobile Navbar — Role=Guest / Member / Moderator. */
@@ -56,8 +57,18 @@ export function Navbar() {
     <>
       <header className="navbar">
         <button className="logo" onClick={() => nav("/")} aria-label="Viterail home">
-          LOGO
+          <Logo />
         </button>
+        {/* Desktop only (see app.css): the tab bar's links move up here on wide screens. */}
+        <nav className="desktop-nav" aria-label="Main">
+          <NavLink to="/" end>
+            Home
+          </NavLink>
+          <NavLink to="/explore">Explore</NavLink>
+          <NavLink to="/contribute">Contribute</NavLink>
+          <NavLink to="/community">Community</NavLink>
+          <NavLink to="/profile">Profile</NavLink>
+        </nav>
         <div className="actions">
           <button className="nav-circle" aria-label="Search routes" onClick={() => nav("/explore?view=list&focus=search")}>
             <Icon name="Search" size={20} />

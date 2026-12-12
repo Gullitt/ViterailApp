@@ -268,7 +268,10 @@ textarea.input { resize: vertical; min-height: 96px; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px;
 }
-.logo { border: 1px dashed var(--green-500); border-radius: 8px; padding: 8px 16px; font-weight: 600; font-size: 12px; letter-spacing: 0.96px; color: var(--neutral-400); background: none; cursor: pointer; }
+.logo { display: inline-flex; align-items: center; border: 0; padding: 0; background: none; cursor: pointer; color: var(--neutral-0); }
+.logo-mark { display: inline-flex; align-items: center; gap: 8px; }
+.logo-word { font-weight: 700; font-size: 20px; line-height: 1; letter-spacing: -0.4px; color: var(--neutral-0); }
+.logo-word span { color: var(--green-100); }
 .navbar .actions { display: flex; gap: 8px; align-items: center; }
 .nav-circle { width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--green-700); color: var(--neutral-0); display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; position: relative; }
 .nav-circle .badge { position: absolute; left: 24px; top: -4px; background: var(--green-100); color: var(--green-950); border-radius: var(--radius-pill); padding: 2px 8px; font-weight: 700; font-size: 12px; }
@@ -340,7 +343,30 @@ textarea.input { resize: vertical; min-height: 96px; }
 .tiles-light { filter: grayscale(0.85) sepia(0.15) hue-rotate(95deg) saturate(0.9) brightness(1.06) contrast(0.88); }
 .tiles-dark { filter: invert(1) grayscale(1) brightness(0.62) contrast(1.15) sepia(0.25) hue-rotate(110deg); }
 .tiles-raw { filter: none; }
+/* Route thumbnails: real map tiles behind the route line */
+.thumb-tiles { position: absolute; inset: 0; overflow: hidden; background: var(--neutral-100); }
+.thumb-tiles img { max-width: none; user-select: none; }
+.thumb-attr { position: absolute; left: 6px; bottom: 4px; font-size: 9px; line-height: 1.4; padding: 0 4px; border-radius: 4px; color: rgba(12, 21, 20, 0.6); background: rgba(255, 255, 255, 0.7); pointer-events: none; }
 .stat-grid.three { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .stat-grid.three .stat-tile { padding: 14px 12px; }
 .stat-grid.three .t-stat { font-size: 24px; white-space: nowrap; }
 .stat-tile .t-stat { white-space: nowrap; }
+
+/* ───────────── Desktop (≥ 1024 px) ─────────────
+   Phones and tablets keep the single centred column. On desktop the column widens, the tab bar's
+   links move into the navbar, and bottom sheets open as centred dialogs. */
+.desktop-nav { display: none; }
+@media (min-width: 1024px) {
+  :root { --app-w: 1040px; --tabbar-h: 0px; }
+  .navbar { padding: 0 28px; }
+  .desktop-nav { display: flex; align-items: center; gap: 4px; margin: 0 auto 0 32px; }
+  .desktop-nav a { padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 600; font-size: 15px; line-height: 1.2; color: var(--neutral-400); }
+  .desktop-nav a:hover { color: var(--neutral-0); }
+  .desktop-nav a.active { color: var(--green-950); background: var(--green-100); }
+  .tabbar { display: none; }
+  .page { padding: 40px 40px 56px; }
+  .scrim { align-items: center; padding: 24px; }
+  .sheet { max-width: 560px; border-radius: 24px; max-height: 86dvh; }
+  /* Keep the log-in / register form at a comfortable width instead of stretching it across the column. */
+  .auth-form { padding-inline: max(40px, calc((100% - 480px) / 2)) !important; }
+}

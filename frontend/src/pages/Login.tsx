@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Logo } from "../components/Logo";
 import { Field, Tabs } from "../components/ui";
 import { ApiError, api, errorMessage, fieldError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -63,12 +64,12 @@ export default function Login({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="app">
       <div style={{ background: "var(--green-950)", padding: "24px 20px 28px", display: "flex", flexDirection: "column", gap: 20 }}>
-        <Link to="/" className="logo" style={{ alignSelf: "flex-start" }}>
-          LOGO
+        <Link to="/" className="logo" style={{ alignSelf: "flex-start" }} aria-label="Viterail home">
+          <Logo />
         </Link>
         <p className="t-display c-0">Every route in Jogja, mapped by the people who run and ride it.</p>
       </div>
-      <form onSubmit={submit} style={{ background: "var(--neutral-0)", flex: 1, padding: "28px 20px 32px", display: "flex", flexDirection: "column", gap: 20 }}>
+      <form onSubmit={submit} className="auth-form" style={{ background: "var(--neutral-0)", flex: 1, padding: "28px 20px 32px", display: "flex", flexDirection: "column", gap: 20 }}>
         {target && (
           <div className="notice notice-mint" style={{ flexDirection: "column", gap: 12 }}>
             <Icon name="Lock" size={18} />

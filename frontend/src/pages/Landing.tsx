@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
 import { RouteCard } from "../components/RouteCard";
+import { Logo } from "../components/Logo";
 import { RouteThumb } from "../components/RouteThumb";
 import { Avatar, Loading, Tag } from "../components/ui";
 import { api } from "../lib/api";
@@ -246,7 +247,7 @@ export default function Landing() {
       {/* Footer */}
       <footer style={{ background: "var(--green-950)", padding: "32px 20px 40px" }} className="stack g24">
         <span className="logo" style={{ alignSelf: "flex-start" }}>
-          LOGO
+          <Logo />
         </span>
         <p className="t-body c-400">Running and cycling routes for the Special Region of Yogyakarta.</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>

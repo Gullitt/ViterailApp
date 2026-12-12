@@ -5,6 +5,7 @@ import { Avatar, CardHeader, ErrorBox, Loading, SectionTitle } from "../componen
 import { useAuth } from "../lib/auth";
 import { ACTIVITY_LABEL, chatTime, dayNum, greeting, hhmm, hoursMinutes, km, monthShort, shortName, timeAgo } from "../lib/format";
 import { useApi } from "../lib/hooks";
+import { useWeather } from "../lib/weather";
 import type { Condition, Conversation, Meetup, RouteCardData, Thread } from "../lib/types";
 
 interface HomeData {
@@ -26,9 +27,25 @@ interface HomeData {
 export default function Home() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useApi<HomeData>("/home");
+  const live = useWeather();
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const w = data?.weather;
+  const api = data?.weather ?? null;
+  const w: HomeData["weather"] =
+    live || api
+      ? {
+          regency: api?.regency ?? "Yogyakarta",
+          temperatureC: live?.temperatureC ?? api?.temperatureC ?? null,
+          summary: live?.summary ?? api?.summary ?? "",
+          humidityPct: live?.humidityPct ?? api?.humidityPct ?? null,
+          wind: live?.wind ?? api?.wind ?? "",
+          sunrise: live?.sunrise ?? api?.sunrise ?? "—",
+          sunset: live?.sunset ?? api?.sunset ?? "—",
+          bestTime: api?.bestTime ?? null,
+          rainWarning: api?.rainWarning ?? null,
+          airQuality: api?.airQuality,
+        }
+      : null;
   const maxDay = Math.max(1, ...(data?.week.days.map((d) => d.km) ?? [1]));
 
   return (

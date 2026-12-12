@@ -2,12 +2,9 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
+import { ATTRIBUTION, TILES } from "../lib/tiles";
 import type { LatLng } from "../lib/types";
 
-// OpenStreetMap tiles (no API key). CSS in app.css tints them toward the design's soft mint map style;
-// set VITE_TILE_URL to use another provider in production (OSM's own servers are for light use only).
-const TILES = import.meta.env.VITE_TILE_URL ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 export const YOGYA: [number, number] = [-7.7956, 110.3695];
 
 export const divIcon = (className: string, html = "", size = 12) =>
