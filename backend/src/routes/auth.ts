@@ -89,7 +89,9 @@ router.get(
   requireAuth,
   ah(async (req, res) => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: me(req).id }, select: selfSelect });
-    res.json({ user: presentSelf(user) });
+    // Sliding session: every visit renews the 7-day token, so only people who stay away
+    // for a full week have to log in again.
+    res.json({ user: presentSelf(user), token: signToken(user) });
   }),
 );
 
