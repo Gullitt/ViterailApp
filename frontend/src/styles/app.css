@@ -38,7 +38,7 @@ img {
   max-width: 100%;
 }
 
-/* ───────────── App frame (mobile first; centred column on wider screens) ───────────── */
+/* ───────────── App frame: fills the browser window, up to 1200 px wide on large monitors ───────────── */
 .app {
   position: relative;
   min-height: 100dvh;
@@ -48,7 +48,7 @@ img {
   display: flex;
   flex-direction: column;
 }
-@media (min-width: 481px) {
+@media (min-width: 1201px) {
   .app {
     box-shadow: 0 0 0 1px var(--neutral-100), 0 24px 64px rgba(12, 21, 20, 0.12);
   }
@@ -353,12 +353,18 @@ textarea.input { resize: vertical; min-height: 96px; }
 .stat-grid.three .t-stat { font-size: 24px; white-space: nowrap; }
 .stat-tile .t-stat { white-space: nowrap; }
 
-/* ───────────── Desktop (≥ 1024 px) ─────────────
-   Phones and tablets keep the single centred column. On desktop the column widens, the tab bar's
-   links move into the navbar, and bottom sheets open as centred dialogs. */
+/* ───────────── Wider screens ─────────────
+   The app fills the window. From 600 px, sheets and the log-in form keep a readable width instead of
+   stretching edge to edge; from 1024 px the tab bar's links move into the navbar and sheets open as
+   centred dialogs. */
+@media (min-width: 600px) {
+  .sheet { max-width: 560px; }
+  .page { padding: 32px 32px 48px; }
+  .auth-form { padding-inline: max(32px, calc((100% - 480px) / 2)) !important; }
+}
 .desktop-nav { display: none; }
 @media (min-width: 1024px) {
-  :root { --app-w: 1040px; --tabbar-h: 0px; }
+  :root { --tabbar-h: 0px; }
   .navbar { padding: 0 28px; }
   .desktop-nav { display: flex; align-items: center; gap: 4px; margin: 0 auto 0 32px; }
   .desktop-nav a { padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 600; font-size: 15px; line-height: 1.2; color: var(--neutral-400); }
@@ -367,7 +373,5 @@ textarea.input { resize: vertical; min-height: 96px; }
   .tabbar { display: none; }
   .page { padding: 40px 40px 56px; }
   .scrim { align-items: center; padding: 24px; }
-  .sheet { max-width: 560px; border-radius: 24px; max-height: 86dvh; }
-  /* Keep the log-in / register form at a comfortable width instead of stretching it across the column. */
-  .auth-form { padding-inline: max(40px, calc((100% - 480px) / 2)) !important; }
+  .sheet { border-radius: 24px; max-height: 86dvh; }
 }
