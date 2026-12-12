@@ -1,8 +1,9 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import { ATTRIBUTION, TILES } from "../lib/tiles";
+import { Icon } from "./Icon";
 import type { LatLng } from "../lib/types";
 
 export const YOGYA: [number, number] = [-7.7956, 110.3695];
@@ -38,25 +39,73 @@ export function RouteMap({
   children?: ReactNode;
   interactive?: boolean;
 }) {
+  // Map tiles come from the internet; when they can't load (offline, flaky connection, tile server down)
+  // say so instead of leaving a blank grey box, and reload them as soon as the connection is back.
+  const layer = useRef<L.TileLayer | null>(null);
+  const misses = useRef(0);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const retry = useCallback(() => {
+    misses.current = 0;
+    setTilesFailed(false);
+    layer.current?.redraw();
+  }, []);
+  useEffect(() => {
+    const offline = () => setTilesFailed(true);
+    if (!navigator.onLine) offline();
+    window.addEventListener("online", retry);
+    window.addEventListener("offline", offline);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("offline", offline);
+    };
+  }, [retry]);
+  const tileEvents = useMemo(
+    () => ({
+      tileerror: () => {
+        misses.current += 1;
+        if (misses.current >= 3) setTilesFailed(true);
+      },
+      tileload: () => {
+        misses.current = 0;
+        setTilesFailed(false);
+      },
+    }),
+    [],
+  );
+
   return (
-    <MapContainer
-      center={center}
-      zoom={zoom}
-      zoomControl={false}
-      attributionControl
-      dragging={interactive}
-      scrollWheelZoom={interactive}
-      touchZoom={interactive}
-      doubleClickZoom={interactive}
-      style={{ width: "100%", height: "100%" }}
-    >
-      <TileLayer url={TILES} attribution={ATTRIBUTION} className={dark ? "tiles-dark" : "tiles-light"} />
-      {lines.map((l) => (
-        <RouteLine key={l.id} line={l} />
-      ))}
-      <FitBounds points={fit ?? lines.flatMap((l) => l.path)} />
-      {children}
-    </MapContainer>
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        zoomControl={false}
+        attributionControl
+        dragging={interactive}
+        scrollWheelZoom={interactive}
+        touchZoom={interactive}
+        doubleClickZoom={interactive}
+        style={{ width: "100%", height: "100%" }}
+      >
+        <TileLayer ref={layer} url={TILES} attribution={ATTRIBUTION} className={dark ? "tiles-dark" : "tiles-light"} eventHandlers={tileEvents} />
+        {lines.map((l) => (
+          <RouteLine key={l.id} line={l} />
+        ))}
+        <FitBounds points={fit ?? lines.flatMap((l) => l.path)} />
+        {children}
+      </MapContainer>
+      {tilesFailed && (
+        <div className="map-error" role="alert">
+          <Icon name="Alert" size={18} />
+          <div className="stack g2 grow">
+            <p className="t-label">The map couldn’t load</p>
+            <p className="t-caption c-600">Check your internet connection. Routes still show, and the map reloads by itself when you’re back online.</p>
+          </div>
+          <button className="btn btn-dark" style={{ padding: "8px 14px" }} onClick={retry}>
+            Retry
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

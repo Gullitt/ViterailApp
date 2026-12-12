@@ -59,6 +59,8 @@ export default function RouteDetail() {
 
   const needLogin = () => nav(`/login?next=${encodeURIComponent(`/routes/${r.slug}`)}&to=${encodeURIComponent(r.name)}`);
   const banner = r.conditions.find((c) => c.bannerLive) ?? r.conditions[0];
+  // Unpublished routes are only visible to their author and moderators.
+  const published = r.status === "APPROVED";
 
   async function toggleSave() {
     if (!user) return needLogin();
@@ -108,6 +110,8 @@ export default function RouteDetail() {
         <span className="c-950">{r.name}</span>
       </nav>
 
+      {!published && <UnpublishedBanner status={r.status} />}
+
       <header className="stack g12">
         <div className="row g8 wrap">
           <Tag tone="dark">{ACTIVITY_LABEL[r.activityType]}</Tag>
@@ -128,14 +132,16 @@ export default function RouteDetail() {
             </span>
           )}
         </div>
-        <div className="row g12">
-          <button className="btn btn-outline-light" onClick={toggleSave} aria-pressed={r.saved}>
-            {r.saved ? "Saved" : "Save route"}
-          </button>
-          <button className="btn btn-dark grow" onClick={() => (user ? nav(`/routes/${r.slug}/directions`) : needLogin())}>
-            Start navigation <Icon name="Arrow" size={18} />
-          </button>
-        </div>
+        {published && (
+          <div className="row g12">
+            <button className="btn btn-outline-light" onClick={toggleSave} aria-pressed={r.saved}>
+              {r.saved ? "Saved" : "Save route"}
+            </button>
+            <button className="btn btn-dark grow" onClick={() => (user ? nav(`/routes/${r.slug}/directions`) : needLogin())}>
+              Start navigation <Icon name="Arrow" size={18} />
+            </button>
+          </div>
+        )}
       </header>
 
       {banner && (
@@ -256,9 +262,11 @@ export default function RouteDetail() {
         <div className="card card-24">
           <div className="row between">
             <h3 className="t-h3">Route conditions</h3>
-            <button className="muted-link" onClick={() => (user ? setReportOpen(true) : needLogin())}>
-              Report a condition
-            </button>
+            {published && (
+              <button className="muted-link" onClick={() => (user ? setReportOpen(true) : needLogin())}>
+                Report a condition
+              </button>
+            )}
           </div>
           {r.conditions.length ? (
             r.conditions.map((c) => (
@@ -566,6 +574,29 @@ function Discussion({ route, onPosted, needLogin, show }: { route: RouteDetailT;
           <Icon name="Send" size={18} />
         </button>
       </form>
+    </div>
+  );
+}
+
+/** Shown on a route that isn't published yet, so its author knows why others can't find it. */
+function UnpublishedBanner({ status }: { status: string }) {
+  const rejected = status === "REJECTED";
+  const title = rejected ? "This route needs changes" : status === "DRAFT" ? "This route is still a draft" : "Waiting for moderator review";
+  const text = rejected
+    ? "A moderator asked for changes before it can be published. Until then only the author and moderators can see it."
+    : status === "DRAFT"
+      ? "Finish it and submit it for review to publish it."
+      : "Only the author and moderators can see this route for now. It appears in Explore once a moderator approves it, usually within 48 hours.";
+  return (
+    <div className={`notice ${rejected ? "notice-warning" : "notice-mint"}`} role="status">
+      <Icon name={rejected ? "Alert" : "Clock"} size={18} />
+      <div className="stack g4">
+        <p className="t-label">{title}</p>
+        <p>{text}</p>
+        <Link to="/profile?tab=contributions" className="muted-link">
+          View your contributions
+        </Link>
+      </div>
     </div>
   );
 }

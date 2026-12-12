@@ -58,7 +58,8 @@ export default function LiveSession() {
   const [live, setLive] = useState<Live | null>(null);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [trail, setTrail] = useState<[number, number][]>([]);
-  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [gpsIssue, setGpsIssue] = useState<GpsIssue | null>(null);
+  const [gpsAttempt, setGpsAttempt] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -115,20 +116,45 @@ export default function LiveSession() {
   // Real GPS.
   useEffect(() => {
     if (!session || paused || simulating) return;
+    if (!window.isSecureContext) {
+      setGpsIssue("insecure");
+      return;
+    }
     if (!navigator.geolocation) {
-      setGpsError("This device doesn’t share its location, so we can’t track the session.");
+      setGpsIssue("unsupported");
       return;
     }
     const id = navigator.geolocation.watchPosition(
       (pos) => {
-        setGpsError(null);
+        setGpsIssue(null);
         addPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude, ele: pos.coords.altitude ?? undefined, t: pos.timestamp });
       },
-      (e) => setGpsError(e.code === e.PERMISSION_DENIED ? "Location is turned off for Viterail. Allow location access to track your session." : "Waiting for a GPS signal…"),
+      (e) => setGpsIssue(e.code === e.PERMISSION_DENIED ? "denied" : "waiting"),
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [session, paused, simulating, addPoint]);
+  }, [session, paused, simulating, addPoint, gpsAttempt]);
+
+  // Once the rider allows location in the browser's site settings, pick tracking back up by itself.
+  useEffect(() => {
+    if (gpsIssue !== "denied" || !navigator.permissions) return;
+    let status: PermissionStatus | null = null;
+    let gone = false;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((s) => {
+        if (gone) return;
+        status = s;
+        s.onchange = () => {
+          if (s.state === "granted") setGpsAttempt((n) => n + 1);
+        };
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      if (status) status.onchange = null;
+    };
+  }, [gpsIssue]);
 
   // Dev-only simulation: move along the route at ~22 km/h, 5× faster than real time.
   useEffect(() => {
@@ -302,7 +328,7 @@ export default function LiveSession() {
             </div>
           </div>
         )}
-        {gpsError && !simulating && <p className="t-caption c-warn-100 row g8"><Icon name="Locate" size={16} /> {gpsError}</p>}
+        {gpsIssue && !simulating && <GpsHelp issue={gpsIssue} onRetry={() => setGpsAttempt((n) => n + 1)} />}
         {err && <p className="t-caption c-warn-100 row g8"><Icon name="Alert" size={16} /> {err}</p>}
       </div>
 
@@ -376,6 +402,56 @@ export default function LiveSession() {
             </button>
           </div>
         </Dialog>
+      )}
+    </div>
+  );
+}
+
+type GpsIssue = "denied" | "insecure" | "unsupported" | "waiting";
+
+/** Explains why live tracking isn't following the rider, and how to fix it. */
+function GpsHelp({ issue, onRetry }: { issue: GpsIssue; onRetry: () => void }) {
+  if (issue === "waiting") {
+    return (
+      <p className="t-caption c-warn-100 row g8">
+        <Icon name="Locate" size={16} /> Waiting for a GPS signal… If it takes long, move away from tall buildings or step outside.
+      </p>
+    );
+  }
+  const content: Record<Exclude<GpsIssue, "waiting">, { title: string; steps: string[] }> = {
+    denied: {
+      title: "Location is blocked for Viterail",
+      steps: [
+        "Tap the lock or settings icon next to the web address.",
+        "Open Permissions (or Site settings) and set Location to Allow.",
+        "On a phone, also check that Location is on and your browser may use it (phone Settings → Privacy / Location).",
+        "Tracking resumes on its own once allowed, or tap Try again.",
+      ],
+    },
+    insecure: {
+      title: "Location only works on a secure link",
+      steps: ["Open Viterail from its https:// address, then start the session again."],
+    },
+    unsupported: {
+      title: "This browser can’t share your location",
+      steps: ["Open Viterail in Chrome or Safari on your phone to track sessions."],
+    },
+  };
+  const { title, steps } = content[issue];
+  return (
+    <div className="stack g8" role="alert" style={{ background: "var(--warning-100)", borderRadius: 14, padding: "12px 14px" }}>
+      <p className="t-label c-warn row g8">
+        <Icon name="Locate" size={18} color="var(--warning-700)" /> {title}
+      </p>
+      <ol className="t-caption c-warn" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
+        {steps.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+      {issue === "denied" && (
+        <button className="btn btn-dark" style={{ alignSelf: "flex-start", padding: "8px 14px" }} onClick={onRetry}>
+          Try again
+        </button>
       )}
     </div>
   );
