@@ -80,7 +80,7 @@ function RoutePicker({ onPick }: { onPick: (slug: string) => void }) {
       {loading && !data && <Loading height={200} />}
       {data?.items.map((r) => (
         <button key={r.id} className="card row g12" onClick={() => onPick(r.slug)} style={{ flexDirection: "row", alignItems: "center", textAlign: "left", padding: 12, cursor: "pointer" }}>
-          <div style={{ width: 64, height: 52, borderRadius: 10, overflow: "hidden", flex: "0 0 auto" }}>
+          <div style={{ position: "relative", width: 64, height: 52, borderRadius: 10, overflow: "hidden", flex: "0 0 auto" }}>
             <RouteThumb path={r.path ?? r.previewPath} variant="row" />
           </div>
           <span className="stack g2 grow">
