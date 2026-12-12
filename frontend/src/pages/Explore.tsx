@@ -10,6 +10,7 @@ import { useApi } from "../lib/hooks";
 import type { Activity, RouteCardData, Surface } from "../lib/types";
 import { haversineKm } from "./Directions";
 import { YOGYA } from "../components/RouteMap";
+import { catRoute } from "../data/catRoute";
 
 const SORTS = { popular: "Most popular", rating: "Top rated", distance: "Shortest", newest: "Newest", nearest: "Nearest" } as const;
 const ELEVATION = { FLAT: "Flat", ROLLING: "Rolling", HILLY: "Hilly", MOUNTAIN: "Mountain" } as const;
@@ -79,6 +80,7 @@ export default function Explore() {
 
   const items = data?.items ?? [];
   const current = items.find((r) => r.id === selected) ?? null;
+  const catSelected = selected === catRoute.id;
   const clearAll = () => setParams(new URLSearchParams(view === "list" ? { view: "list" } : {}), { replace: true });
   const noMatches = !!data && !items.length && (
     <div className="stack g12" style={{ alignItems: "center", textAlign: "center" }}>
@@ -181,18 +183,29 @@ export default function Explore() {
     <div style={{ position: "relative", height: "calc(100dvh - var(--navbar-h) - var(--tabbar-h))" }}>
       <div className="map-box" style={{ position: "absolute", inset: 0, borderRadius: 0 }}>
         <RouteMap
-          lines={items
-            .filter((r) => (r.path ?? r.previewPath)?.length)
-            .map((r) => ({
-              id: r.id,
-              path: (r.path ?? r.previewPath)!,
-              color: SURFACE_LINE[r.surface],
-              weight: r.id === selected ? 7 : 4,
-              dashed: !!selected && r.id !== selected,
-              endpoints: r.id === selected,
-              onClick: () => setSelected(r.id),
-            }))}
-          fit={current ? (current.path ?? current.previewPath ?? undefined) : located ? [] : undefined}
+          lines={[
+            ...items
+              .filter((r) => (r.path ?? r.previewPath)?.length)
+              .map((r) => ({
+                id: r.id,
+                path: (r.path ?? r.previewPath)!,
+                color: SURFACE_LINE[r.surface],
+                weight: r.id === selected ? 7 : 4,
+                dashed: !!selected && r.id !== selected,
+                endpoints: r.id === selected,
+                onClick: () => setSelected(r.id),
+              })),
+            {
+              id: catRoute.id,
+              path: catRoute.path,
+              color: "#F2B544",
+              weight: catSelected ? 7 : 4,
+              dashed: !!selected && !catSelected,
+              endpoints: catSelected,
+              onClick: () => setSelected(catRoute.id),
+            },
+          ]}
+          fit={catSelected ? catRoute.path : current ? (current.path ?? current.previewPath ?? undefined) : located ? [] : undefined}
         >
           <MapControls onLocated={() => setLocated(true)} />
         </RouteMap>
@@ -208,7 +221,7 @@ export default function Explore() {
           <ErrorBox error={error} onRetry={reload} />
         </div>
       )}
-      {!current && (
+      {!current && !catSelected && (
         <div className="map-legend" style={{ position: "absolute", left: 12, bottom: noMatches ? 16 : 64, zIndex: 500 }} aria-label="Line colour shows the main surface">
           {(Object.keys(SURFACE_LINE) as Surface[]).map((s) => (
             <span key={s}>
@@ -222,7 +235,7 @@ export default function Explore() {
           {noMatches}
         </div>
       )}
-      {!current && data && items.length > 0 && (
+      {!current && !catSelected && data && items.length > 0 && (
         <button className="chip" style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 16, zIndex: 500, boxShadow: "var(--shadow-card)" }} onClick={() => update({ view: "list" })}>
           <Icon name="List" size={16} /> {data.total} routes · tap a line to preview
         </button>
@@ -255,6 +268,20 @@ export default function Explore() {
           <Link to={`/routes/${current.slug}`} className="btn btn-dark btn-block">
             View route <Icon name="Arrow" size={18} />
           </Link>
+        </div>
+      )}
+      {catSelected && (
+        <div className="card" style={{ position: "absolute", left: 12, right: 12, bottom: 0, zIndex: 500, borderRadius: "16px 16px 0 0", padding: "16px 16px 20px", boxShadow: "var(--shadow-card)" }}>
+          <div className="row between">
+            <Tag tone="dark">Running</Tag>
+            <button className="close" style={{ width: 32, height: 32, border: 0, borderRadius: 999, background: "var(--neutral-50)", cursor: "pointer" }} aria-label="Close preview" onClick={() => setSelected(null)}>
+              <Icon name="Close" size={16} />
+            </button>
+          </div>
+          <p className="t-h3" style={{ fontSize: 19 }}>
+            {catRoute.name}
+          </p>
+          <p className="t-label-sm">{km(catRoute.distanceKm)} · loop · GPS art</p>
         </div>
       )}
       {sheet}
